@@ -130,6 +130,16 @@ class AddEditHabitViewModel @Inject constructor(
         }
     }
 
+    /** Apaga o hábito e todo o histórico dele. */
+    fun deleteHabitPermanently(onDeleteComplete: () -> Unit) {
+        val id = currentHabitId ?: return
+        viewModelScope.launch {
+            reminderScheduler.cancelHabitReminder(id)
+            repository.deleteHabit(id)
+            onDeleteComplete()
+        }
+    }
+
     fun deleteHabit(onDeleteComplete: () -> Unit) {
         currentHabitId?.let { id ->
             viewModelScope.launch {

@@ -11,6 +11,8 @@ interface HabitRepository {
     suspend fun insertHabit(habit: HabitEntity): Long
     suspend fun updateHabit(habit: HabitEntity)
     suspend fun archiveHabit(id: Long, archivedAt: String)
+    /** Apaga o hábito e todo o seu histórico. Não pode ser desfeito. */
+    suspend fun deleteHabit(id: Long)
     /** Apaga todos os hábitos e, em cascata, todos os registros. */
     suspend fun deleteAllData()
 

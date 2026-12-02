@@ -1,5 +1,6 @@
 package com.mobile.kaelo.ui.screens.settings
 
+import com.mobile.kaelo.ui.components.rememberReminderPermissionRequest
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -86,6 +87,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showDemoDialog by remember { mutableStateOf(false) }
+    val requestReminderPermissions = rememberReminderPermissionRequest()
 
     Scaffold(
         topBar = {
@@ -114,7 +116,10 @@ fun SettingsScreen(
                                     Text("Lembretes gerais", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                     Text("Além dos lembretes de cada hábito", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Switch(checked = uiState.isReminderEnabled, onCheckedChange = viewModel::toggleReminder)
+                                Switch(checked = uiState.isReminderEnabled, onCheckedChange = { enabled ->
+                                    if (enabled) requestReminderPermissions()
+                                    viewModel.toggleReminder(enabled)
+                                })
                             }
                             if (uiState.isReminderEnabled) {
                                 Spacer(Modifier.height(12.dp))

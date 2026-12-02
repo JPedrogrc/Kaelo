@@ -10,6 +10,7 @@ import com.mobile.kaelo.BuildConfig
 import com.mobile.kaelo.data.local.AppDatabase
 import com.mobile.kaelo.data.local.dao.HabitDao
 import com.mobile.kaelo.data.local.dao.HabitRecordDao
+import com.mobile.kaelo.data.notifications.ReminderScheduler
 import com.mobile.kaelo.domain.DemoData
 import dagger.Module
 import dagger.Provides
@@ -41,6 +42,12 @@ object DatabaseModule {
             builder.addCallback(object : RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     seedDemoData(db)
+                    val scheduler = ReminderScheduler(context)
+                    DemoData.habits(LocalDate.now()).forEach { habit ->
+                        habit.reminderTime?.let {
+                            scheduler.scheduleHabitReminder(habit.id, habit.name, it, habit.frequencyDays, habit.targetMinutes)
+                        }
+                    }
                 }
             })
         }

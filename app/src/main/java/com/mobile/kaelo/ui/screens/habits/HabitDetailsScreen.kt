@@ -1,5 +1,13 @@
 package com.mobile.kaelo.ui.screens.habits
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.CheckCircleOutline
@@ -70,6 +78,8 @@ fun HabitDetailsScreen(
     viewModel: HabitDetailsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var menuOpen by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
     LaunchedEffect(habitId) { viewModel.observeHabit(habitId) }
     val habit = state.habit
     val accent = habitAccent(habit?.colorHex)
@@ -94,12 +104,38 @@ fun HabitDetailsScreen(
                         Spacer(Modifier.size(6.dp))
                         Text("Editar")
                     }
+                    Box {
+                        IconButton(onClick = { menuOpen = true }, enabled = habit != null) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Apagar definitivamente", color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { Icon(Icons.Default.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                onClick = { menuOpen = false; showDeleteDialog = true }
+                            )
+                        }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
+        if (showDeleteDialog && habit != null) {
+            AlertDialog(
+                onDismissRequest = { showDeleteDialog = false },
+                icon = { Icon(Icons.Default.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                title = { Text("Apagar \"${habit.name}\"?") },
+                text = { Text("O hábito e todo o histórico dele serão removidos. Essa ação não pode ser desfeita.") },
+                confirmButton = {
+                    TextButton(onClick = { showDeleteDialog = false; viewModel.deleteHabitPermanently(habitId, onDone = onNavigateBack) }) {
+                        Text("Apagar", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("Cancelar") } }
+            )
+        }
         if (habit == null) return@Scaffold
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),

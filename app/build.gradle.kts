@@ -23,8 +23,8 @@ android {
         applicationId = "com.mobile.kaelo"
         minSdk = 24
         targetSdk = 37
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "2.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Só a versão "demo" (e a de debug) cria o histórico de demonstração na primeira abertura

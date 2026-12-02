@@ -1,5 +1,7 @@
 package com.mobile.kaelo.ui.screens.habits
 
+import kotlinx.coroutines.launch
+import com.mobile.kaelo.data.notifications.ReminderScheduler
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mobile.kaelo.data.local.entity.HabitEntity
@@ -38,7 +40,20 @@ data class HabitDetailsUiState(
 )
 
 @HiltViewModel
-class HabitDetailsViewModel @Inject constructor(private val repository: HabitRepository) : ViewModel() {
+class HabitDetailsViewModel @Inject constructor(
+    private val repository: HabitRepository,
+    private val reminderScheduler: ReminderScheduler
+) : ViewModel() {
+
+    /** Apaga o hábito e todo o histórico dele. */
+    fun deleteHabitPermanently(habitId: Long, onDone: () -> Unit) {
+        viewModelScope.launch {
+            reminderScheduler.cancelHabitReminder(habitId)
+            repository.deleteHabit(habitId)
+            onDone()
+        }
+    }
+
     private val _uiState = MutableStateFlow(HabitDetailsUiState())
     val uiState = _uiState.asStateFlow()
     private val selectedMonth = MutableStateFlow(YearMonth.now())

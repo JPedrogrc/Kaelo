@@ -19,6 +19,12 @@ interface HabitRecordDao {
     @Query("SELECT * FROM habit_records")
     fun getAllRecords(): Flow<List<HabitRecordEntity>>
 
+    @Query("DELETE FROM habit_records WHERE habitId = :habitId")
+    suspend fun deleteRecordsForHabit(habitId: Long)
+
+    @Query("DELETE FROM habit_records")
+    suspend fun deleteAllRecords()
+
     // @Upsert insere o registro se não existir, ou atualiza se já existir
     @Upsert
     suspend fun upsertHabitRecord(record: HabitRecordEntity)

@@ -37,7 +37,14 @@ class HabitRepositoryImpl @Inject constructor(
         habitDao.archiveHabit(id, archivedAt)
     }
 
+    // Os registros são apagados explicitamente, sem depender do ON DELETE CASCADE
+    override suspend fun deleteHabit(id: Long) {
+        recordDao.deleteRecordsForHabit(id)
+        habitDao.deleteHabitById(id)
+    }
+
     override suspend fun deleteAllData() {
+        recordDao.deleteAllRecords()
         habitDao.deleteAllHabits()
     }
 

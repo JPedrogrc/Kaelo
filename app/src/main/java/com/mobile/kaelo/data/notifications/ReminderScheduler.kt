@@ -26,6 +26,10 @@ class ReminderScheduler @Inject constructor(
 
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
+    /** Sem permissão de alarme exato, o Android pode atrasar o lembrete em vários minutos. */
+    fun canScheduleExact(): Boolean =
+        android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+
     fun scheduleAlarms(times: Set<String>, isEnabled: Boolean) {
         if (!isEnabled) {
             times.forEach { cancelAlarm(it) }

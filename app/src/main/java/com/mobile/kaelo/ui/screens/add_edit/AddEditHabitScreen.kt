@@ -1,5 +1,9 @@
 package com.mobile.kaelo.ui.screens.add_edit
 
+import com.mobile.kaelo.ui.components.rememberReminderPermissionRequest
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.Alarm
 import com.mobile.kaelo.ui.components.habitAccent
@@ -83,6 +87,9 @@ fun AddEditHabitScreen(
     val context = LocalContext.current
     var categoryExpanded by remember { mutableStateOf(false) }
     var showArchiveDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    val requestReminderPermissions = rememberReminderPermissionRequest()
     val isEditing = habitId != null
     val categories = listOf("Saúde", "Bem-estar", "Estudos", "Produtividade", "Outro")
     val colors = listOf("#43A047", "#1976D2", "#7E57C2", "#EF6C55", "#E0A526", "#00897B")
@@ -96,8 +103,22 @@ fun AddEditHabitScreen(
                 title = { Text(if (isEditing) "Editar hábito" else "Novo hábito", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = { IconButton(onClick = onNavigateBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar") } },
                 actions = {
-                    if (isEditing) IconButton(onClick = { showArchiveDialog = true }) {
-                        Icon(Icons.Default.Archive, contentDescription = "Arquivar hábito", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (isEditing) Box {
+                        IconButton(onClick = { menuOpen = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Arquivar hábito") },
+                                leadingIcon = { Icon(Icons.Default.Archive, contentDescription = null) },
+                                onClick = { menuOpen = false; showArchiveDialog = true }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Apagar definitivamente", color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { Icon(Icons.Default.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                onClick = { menuOpen = false; showDeleteDialog = true }
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -243,6 +264,7 @@ fun AddEditHabitScreen(
                             Text("Um toque gentil no horário escolhido.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Switch(checked = reminderTime != null, onCheckedChange = { enabled ->
+                            if (enabled) requestReminderPermissions()
                             viewModel.onReminderTimeChange(if (enabled) reminderTime ?: "09:00" else null)
                         })
                     }
@@ -270,6 +292,21 @@ fun AddEditHabitScreen(
             text = { Text("O hábito sai da rotina diária e o histórico continua salvo.") },
             confirmButton = { TextButton(onClick = { viewModel.deleteHabit(onDeleteComplete = onArchived) }) { Text("Arquivar") } },
             dismissButton = { TextButton(onClick = { showArchiveDialog = false }) { Text("Cancelar") } }
+        )
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            icon = { Icon(Icons.Default.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text("Apagar \"${state.name}\"?") },
+            text = { Text("O hábito e todo o histórico dele serão removidos. Essa ação não pode ser desfeita. Se quiser só tirar da rotina e guardar o histórico, use Arquivar.") },
+            confirmButton = {
+                TextButton(onClick = { showDeleteDialog = false; viewModel.deleteHabitPermanently(onDeleteComplete = onArchived) }) {
+                    Text("Apagar", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("Cancelar") } }
         )
     }
 }
