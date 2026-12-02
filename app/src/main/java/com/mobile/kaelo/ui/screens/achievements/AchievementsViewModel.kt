@@ -6,6 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mobile.kaelo.data.local.entity.HabitEntity
 import com.mobile.kaelo.data.local.entity.HabitRecordEntity
+import com.mobile.kaelo.domain.HabitConsistencyRules
+import com.mobile.kaelo.domain.wasActiveOn
+import com.mobile.kaelo.domain.isScheduledOn
 import com.mobile.kaelo.domain.repository.HabitRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +34,7 @@ class AchievementsViewModel @Inject constructor(
 
     val uiState: StateFlow<AchievementUiState> = combine(
         _selectedMonth,
-        repository.getAllActiveHabits(),
+        repository.getAllHabits(),
         repository.getAllRecords()
     ) { month, habits, records ->
         calculateMonthlyStats(month, habits, records)
@@ -53,7 +56,7 @@ class AchievementsViewModel @Inject constructor(
         val currentYearMonth = YearMonth.now()
         val daysInMonth = month.lengthOfMonth()
 
-        val earliestHabitDate = habits.minOfOrNull { LocalDate.parse(it.createdAt) } ?: today
+        val earliestHabitDate = habits.mapNotNull { runCatching { LocalDate.parse(it.createdAt) }.getOrNull() }.minOrNull() ?: today
         val earliestYearMonth = YearMonth.from(earliestHabitDate)
 
         // Travas de Navegação
@@ -61,10 +64,14 @@ class AchievementsViewModel @Inject constructor(
         val canGoNext = month.isBefore(currentYearMonth)
 
         val monthPrefix = month.format(DateTimeFormatter.ofPattern("yyyy-MM"))
-        val monthlyRecords = records.filter { it.date.startsWith(monthPrefix) }
+        val habitsById = habits.associateBy { it.id }
+        val monthlyRecords = records.filter { record ->
+            val habit = habitsById[record.habitId] ?: return@filter false
+            record.date.startsWith(monthPrefix) && record.isCompleted && !record.isRetroactive &&
+                (habit.archivedAt?.let { record.date <= it } ?: habit.isActive) &&
+                runCatching { habit.isScheduledOn(LocalDate.parse(record.date)) }.getOrDefault(false)
+        }
 
-        var maxStreak = 0
-        var currentStreak = 0
         var totalTasks = 0
         var completedTasks = 0
         val chartData = mutableListOf<DailyPerformance>()
@@ -80,13 +87,10 @@ class AchievementsViewModel @Inject constructor(
             val isBeforeCreation = currentDate.isBefore(earliestHabitDate)
             val isActiveDay = !isFuture && !isBeforeCreation
 
-            val dailyRecords = monthlyRecords.filter { it.date == dateStr && it.isCompleted }
+            val dailyRecords = monthlyRecords.filter { it.date == dateStr }
             val dailyCompletedCount = dailyRecords.size
 
-            val activeHabitsForDay = habits.count {
-                val habitCreation = LocalDate.parse(it.createdAt)
-                !currentDate.isBefore(habitCreation)
-            }
+            val activeHabitsForDay = habits.count { it.wasActiveOn(currentDate) && it.isScheduledOn(currentDate) }
 
             if (isActiveDay) {
                 totalTasks += activeHabitsForDay
@@ -94,13 +98,6 @@ class AchievementsViewModel @Inject constructor(
 
                 val rate = if (activeHabitsForDay > 0) dailyCompletedCount.toFloat() / activeHabitsForDay else 0f
                 chartData.add(DailyPerformance(day, rate, true))
-
-                if (dailyCompletedCount >= 2) {
-                    currentStreak++
-                    if (currentStreak > maxStreak) maxStreak = currentStreak
-                } else {
-                    currentStreak = 0
-                }
 
                 val before9amCount = dailyRecords.count { record ->
                     val hour = Instant.ofEpochMilli(record.updatedAt).atZone(ZoneId.systemDefault()).hour
@@ -117,6 +114,7 @@ class AchievementsViewModel @Inject constructor(
             }
         }
 
+        val maxStreak = HabitConsistencyRules.longestStreak(monthlyRecords, month, today)
         val completionRate = if (totalTasks > 0) completedTasks.toFloat() / totalTasks else 0f
 
         val badges = listOf(

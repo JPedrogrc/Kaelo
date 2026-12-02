@@ -6,6 +6,8 @@ import androidx.compose.ui.graphics.Color
 val VerdeKairos = Color(0xFF43A047)
 val VerdeFolha = Color(0xFFE8F5E9)
 val AmareloAurora = Color(0xFFFFD54F)
+// Variação mais intensa do amarelo para ícones e texto sobre fundo claro
+val AmareloChama = Color(0xFFF2A900)
 
 // Fundos do App
 val FundoLight = Color(0xFFF9FCF9)

@@ -1,7 +1,6 @@
 package com.mobile.kaelo.data.local.dao
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -14,6 +13,9 @@ interface HabitDao {
     @Query("SELECT * FROM habits WHERE isActive = 1 ORDER BY createdAt DESC")
     fun getAllActiveHabits(): Flow<List<HabitEntity>>
 
+    @Query("SELECT * FROM habits ORDER BY createdAt DESC")
+    fun getAllHabits(): Flow<List<HabitEntity>>
+
     @Query("SELECT * FROM habits WHERE id = :id LIMIT 1")
     suspend fun getHabitById(id: Long): HabitEntity?
 
@@ -23,6 +25,9 @@ interface HabitDao {
     @Update
     suspend fun updateHabit(habit: HabitEntity)
 
-    @Delete
-    suspend fun deleteHabit(habit: HabitEntity)
+    @Query("DELETE FROM habits")
+    suspend fun deleteAllHabits()
+
+    @Query("UPDATE habits SET isActive = 0, archivedAt = :archivedAt WHERE id = :id AND isActive = 1")
+    suspend fun archiveHabit(id: Long, archivedAt: String)
 }

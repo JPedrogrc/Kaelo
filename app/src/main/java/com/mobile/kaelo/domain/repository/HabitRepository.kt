@@ -6,10 +6,13 @@ import kotlinx.coroutines.flow.Flow
 
 interface HabitRepository {
     fun getAllActiveHabits(): Flow<List<HabitEntity>>
+    fun getAllHabits(): Flow<List<HabitEntity>>
     suspend fun getHabitById(id: Long): HabitEntity?
     suspend fun insertHabit(habit: HabitEntity): Long
     suspend fun updateHabit(habit: HabitEntity)
-    suspend fun deleteHabit(habit: HabitEntity)
+    suspend fun archiveHabit(id: Long, archivedAt: String)
+    /** Apaga todos os hábitos e, em cascata, todos os registros. */
+    suspend fun deleteAllData()
 
     fun getAllRecords(): Flow<List<HabitRecordEntity>>
     fun getRecordsForHabit(habitId: Long): Flow<List<HabitRecordEntity>>

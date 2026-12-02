@@ -5,7 +5,13 @@ import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mobile.kaelo.data.local.entity.HabitRecordEntity
+import com.mobile.kaelo.data.local.datastore.ThemePreferences
+import com.mobile.kaelo.domain.HabitConsistencyRules
+import com.mobile.kaelo.domain.ReturnPlan
+import com.mobile.kaelo.domain.StreakRules
+import com.mobile.kaelo.domain.isScheduledOn
 import com.mobile.kaelo.domain.repository.HabitRepository
+import com.mobile.kaelo.domain.wasActiveOn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,102 +27,89 @@ import javax.inject.Inject
 @RequiresApi(Build.VERSION_CODES.O)
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val repository: HabitRepository
+    private val repository: HabitRepository,
+    private val preferences: ThemePreferences
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    init {
-        loadHomeData()
-    }
+    init { loadHomeData() }
 
     fun selectDate(date: LocalDate) {
-        val today = LocalDate.now()
-        if (!date.isAfter(today)) {
-            _uiState.update { it.copy(selectedDate = date) }
-        }
+        if (!date.isAfter(LocalDate.now())) _uiState.update { it.copy(selectedDate = date) }
     }
 
     private fun loadHomeData() {
         val today = LocalDate.now()
-        val weekDays = (0..6).map { today.minusDays(3L).plusDays(it.toLong()) }
-        _uiState.update { it.copy(currentWeekDays = weekDays) }
+        val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+        // Faixa de datas da tela Hoje: 14 dias para trás e 7 para frente
+        val weekDates = (-14..7).map { today.plusDays(it.toLong()) }
 
         viewModelScope.launch {
             combine(
-                repository.getAllActiveHabits(),
+                repository.getAllHabits(),
                 repository.getAllRecords(),
-                _uiState.map { it.selectedDate }.distinctUntilChanged()
-            ) { habitsList, allRecords, selectedDate ->
-
-                val selectedDateStr = selectedDate.toString()
-
-                val visibleHabits = habitsList.filter { habit ->
-                    habit.createdAt <= selectedDateStr
-                }
-
-                val completedIds = allRecords
-                    .filter { it.date == selectedDateStr && it.isCompleted }
+                _uiState.map { it.selectedDate }.distinctUntilChanged(),
+                preferences.returnDismissedOn,
+                preferences.userName
+            ) { allHabits, allRecords, selectedDate, dismissedOn, userName ->
+                val currentDate = LocalDate.now()
+                val visibleHabits = allHabits.filter { it.wasActiveOn(selectedDate) && it.isScheduledOn(selectedDate) }
+                val completedIds = allRecords.asSequence()
+                    .filter { it.date == selectedDate.toString() && it.isCompleted && !it.isRetroactive }
                     .map { it.habitId }
                     .toSet()
-
-                val streak = calculateStreak(allRecords)
+                val habitsById = allHabits.associateBy { it.id }
+                val validRecords = allRecords.filter { record ->
+                    val habit = habitsById[record.habitId] ?: return@filter false
+                    val date = runCatching { LocalDate.parse(record.date) }.getOrNull() ?: return@filter false
+                    record.isCompleted && !record.isRetroactive && habit.wasActiveOn(date) && habit.isScheduledOn(date)
+                }
+                val weekSummary = weekDates.map { date ->
+                    val scheduled = allHabits.filter { it.wasActiveOn(date) && it.isScheduledOn(date) }
+                    val ids = scheduled.mapTo(mutableSetOf()) { it.id }
+                    WeekDaySummary(
+                        date,
+                        validRecords.count { it.habitId in ids && it.date == date.toString() },
+                        scheduled.size
+                    )
+                }
+                val activeDays = validRecords.asSequence()
+                    .mapNotNull { runCatching { LocalDate.parse(it.date) }.getOrNull() }
+                    .filter { !it.isAfter(currentDate) && !it.isBefore(currentDate.minusDays(6)) }
+                    .toSet().size
+                val completedByHabit = allRecords.groupBy { it.habitId }
+                    .mapValues { HabitConsistencyRules.completedDates(it.value) }
+                val linked = StreakRules.linkedDays(allHabits, completedByHabit)
+                val hasReturn = dismissedOn != currentDate.toString() &&
+                    ReturnPlan.findSuggestion(allHabits, completedByHabit, currentDate) != null
 
                 HomeUiState(
                     isLoading = false,
                     habits = visibleHabits,
-                    currentWeekDays = weekDays,
+                    weekDays = weekSummary,
                     selectedDate = selectedDate,
-                    currentStreak = streak,
-                    completedHabitIds = completedIds
+                    activeDaysThisWeek = activeDays,
+                    completedHabitIds = completedIds,
+                    streak = StreakRules.current(allHabits, linked, currentDate),
+                    todayLinked = currentDate in linked,
+                    hasReturnBadge = hasReturn,
+                    hasAnyActiveHabits = allHabits.any { it.isActive },
+                    userName = userName
                 )
-            }.collect { newState ->
-                _uiState.value = newState
-            }
+            }.collect { _uiState.value = it }
         }
-    }
-
-    private fun calculateStreak(allRecords: List<HabitRecordEntity>): Int {
-        // Ignora fraudes e tarefas não concluídas
-        val validRecords = allRecords.filter { it.isCompleted && !it.isRetroactive }
-        val recordsByDate = validRecords.groupBy { it.date }
-
-        var currentStreak = 0
-        var checkDate = LocalDate.now()
-
-        // Verifica se bateu a meta de 2 hábitos
-        val didToday = (recordsByDate[checkDate.toString()]?.size ?: 0) >= 2
-        if (didToday) currentStreak++
-
-        // Volta no tempo para somar os dias seguidos anteriores
-        checkDate = checkDate.minusDays(1)
-        while (true) {
-            val count = recordsByDate[checkDate.toString()]?.size ?: 0
-            if (count >= 2) {
-                currentStreak++
-                checkDate = checkDate.minusDays(1)
-            } else {
-                //Se um dia no passado não bateu a meta, quebra a sequência imediatamente
-                break
-            }
-        }
-        return currentStreak
     }
 
     fun onToggleHabit(habitId: Long, isCompleted: Boolean) {
-        val selectedDate = _uiState.value.selectedDate
-        // Se o dia selecionado for antes de hoje, é marcado como fraude/retroativo
-        val isRetroactive = selectedDate.isBefore(LocalDate.now())
-
+        val today = LocalDate.now()
+        val selected = _uiState.value.selectedDate
+        val habit = _uiState.value.habits.firstOrNull { it.id == habitId } ?: return
+        if (selected != today || !habit.isScheduledOn(today)) return
         viewModelScope.launch {
-            val record = HabitRecordEntity(
-                habitId = habitId,
-                date = selectedDate.toString(),
-                isCompleted = isCompleted,
-                isRetroactive = isRetroactive
+            repository.upsertHabitRecord(
+                HabitRecordEntity(habitId = habitId, date = today.toString(), isCompleted = isCompleted, isRetroactive = false)
             )
-            repository.upsertHabitRecord(record)
         }
     }
 }

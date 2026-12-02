@@ -45,7 +45,12 @@ class MainActivity : ComponentActivity() {
         askNotificationPermission()
 
         setContent {
-            val isDarkMode by themePreferences.isDarkMode.collectAsStateWithLifecycle(initialValue = false)
+            val themeMode by themePreferences.themeMode.collectAsStateWithLifecycle(initialValue = ThemePreferences.THEME_LIGHT)
+            val isDarkMode = when (themeMode) {
+                ThemePreferences.THEME_DARK -> true
+                ThemePreferences.THEME_SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+                else -> false
+            }
 
             KaeloTheme(darkTheme = isDarkMode) {
                 var showSplash by androidx.compose.runtime.remember {

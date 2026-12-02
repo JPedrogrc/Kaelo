@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mobile.kaelo.data.local.entity.HabitEntity
 import com.mobile.kaelo.domain.repository.HabitRepository
+import com.mobile.kaelo.data.notifications.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,16 +17,19 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AddEditHabitViewModel @Inject constructor(
-    private val repository: HabitRepository
+    private val repository: HabitRepository,
+    private val reminderScheduler: ReminderScheduler
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddEditHabitUiState())
     val uiState = _uiState.asStateFlow()
 
     private var currentHabitId: Long? = null
+    private var loadedHabit: HabitEntity? = null
 
     fun loadHabit(habitId: Long?) {
         currentHabitId = habitId
+        loadedHabit = null
         if (habitId == null) {
             _uiState.update { AddEditHabitUiState() }
             return
@@ -33,12 +37,19 @@ class AddEditHabitViewModel @Inject constructor(
 
         viewModelScope.launch {
             repository.getHabitById(habitId)?.let { habit ->
+                loadedHabit = habit
                 _uiState.update {
                     it.copy(
                         name = habit.name,
                         selectedIcon = habit.iconName,
                         selectedColor = habit.colorHex,
-                        createdAt = habit.createdAt
+                        createdAt = habit.createdAt,
+                        selectedDays = habit.frequencyDays.split(',').mapNotNull(String::toIntOrNull).toSet(),
+                        category = habit.category,
+                        reminderTime = habit.reminderTime,
+                        targetMinutes = habit.targetMinutes?.toString().orEmpty(),
+                        isDaily = habit.frequencyDays == "1,2,3,4,5,6,7",
+                        description = habit.description.orEmpty()
                     )
                 }
             }
@@ -49,6 +60,41 @@ class AddEditHabitViewModel @Inject constructor(
         _uiState.update { it.copy(name = newName) }
     }
 
+    fun onIconChange(icon: String) {
+        _uiState.update { it.copy(selectedIcon = icon) }
+    }
+
+    fun onColorChange(color: String) {
+        _uiState.update { it.copy(selectedColor = color) }
+    }
+
+    fun toggleDay(day: Int) {
+        _uiState.update { current ->
+            val days = current.selectedDays.toMutableSet()
+            if (day in days) days.remove(day) else days.add(day)
+            current.copy(selectedDays = days, isDaily = days == (1..7).toSet())
+        }
+    }
+
+    fun setDaily() = _uiState.update { it.copy(isDaily = true, selectedDays = (1..7).toSet()) }
+
+    fun setWeekly() = _uiState.update { current ->
+        if (current.isDaily) current.copy(isDaily = false, selectedDays = (1..5).toSet())
+        else current.copy(isDaily = false)
+    }
+
+    fun onCategoryChange(category: String) = _uiState.update { it.copy(category = category) }
+
+    fun onReminderTimeChange(time: String?) = _uiState.update { it.copy(reminderTime = time) }
+
+    fun onTargetMinutesChange(value: String) {
+        if (value.all(Char::isDigit) && value.length <= 3) _uiState.update { it.copy(targetMinutes = value) }
+    }
+
+    fun onDescriptionChange(value: String) {
+        if (value.length <= 120) _uiState.update { it.copy(description = value) }
+    }
+
     @RequiresApi(Build.VERSION_CODES.O)
     fun saveHabit(onSaveComplete: () -> Unit) {
         val currentState = _uiState.value
@@ -57,14 +103,28 @@ class AddEditHabitViewModel @Inject constructor(
 
                 val creationDate = if (currentState.createdAt.isEmpty()) LocalDate.now().toString() else currentState.createdAt
 
-                val habit = HabitEntity(
+                val base = loadedHabit ?: HabitEntity(name = "", iconName = "star", colorHex = "#43A047")
+                // copy() preserva isActive/archivedAt do hábito carregado
+                val habit = base.copy(
                     id = currentHabitId ?: 0,
-                    name = currentState.name,
+                    name = currentState.name.trim(),
                     iconName = currentState.selectedIcon,
                     colorHex = currentState.selectedColor,
-                    createdAt = creationDate
+                    createdAt = creationDate,
+                    frequencyDays = currentState.selectedDays.sorted().joinToString(","),
+                    category = currentState.category,
+                    reminderTime = currentState.reminderTime,
+                    targetMinutes = currentState.targetMinutes.toIntOrNull()?.takeIf { it > 0 },
+                    description = currentState.description.trim().ifBlank { null }
                 )
-                if (currentHabitId != null) repository.updateHabit(habit) else repository.insertHabit(habit)
+                if (!habit.isActive) { onSaveComplete(); return@launch }
+                val habitId = if (currentHabitId != null) {
+                    repository.updateHabit(habit)
+                    currentHabitId!!
+                } else repository.insertHabit(habit)
+                val reminderTime = currentState.reminderTime
+                if (reminderTime == null) reminderScheduler.cancelHabitReminder(habitId)
+                else reminderScheduler.scheduleHabitReminder(habitId, habit.name, reminderTime, habit.frequencyDays, habit.targetMinutes)
                 onSaveComplete()
             }
         }
@@ -74,7 +134,8 @@ class AddEditHabitViewModel @Inject constructor(
         currentHabitId?.let { id ->
             viewModelScope.launch {
                 repository.getHabitById(id)?.let { habit ->
-                    repository.deleteHabit(habit)
+                    repository.archiveHabit(habit.id, LocalDate.now().toString())
+                    reminderScheduler.cancelHabitReminder(id)
                     onDeleteComplete()
                 }
             }

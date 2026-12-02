@@ -1,14 +1,16 @@
 package com.mobile.kaelo.ui.screens.progress
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mobile.kaelo.data.local.entity.HabitEntity
+import com.mobile.kaelo.data.local.entity.HabitRecordEntity
+import com.mobile.kaelo.domain.HabitConsistencyRules
+import com.mobile.kaelo.domain.isScheduledOn
 import com.mobile.kaelo.domain.repository.HabitRepository
+import com.mobile.kaelo.domain.wasActiveOn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -17,7 +19,6 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
-@RequiresApi(Build.VERSION_CODES.O)
 @HiltViewModel
 class ProgressViewModel @Inject constructor(
     private val repository: HabitRepository
@@ -30,63 +31,78 @@ class ProgressViewModel @Inject constructor(
         loadProgressData()
     }
 
-    // Função que responde ao menu de seleção de data na tela
     fun selectDate(date: LocalDate) {
-        _uiState.update { it.copy(selectedDate = date) }
+        if (!date.isAfter(LocalDate.now())) _uiState.update { it.copy(selectedDate = date) }
     }
 
     private fun loadProgressData() {
         viewModelScope.launch {
-            // Fica escutando as três fontes simultaneamente
             combine(
-                repository.getAllActiveHabits(),
+                repository.getAllHabits(),
                 repository.getAllRecords(),
                 _uiState.map { it.selectedDate }.distinctUntilChanged()
-            ) { habitsList, allRecords, selectedDate ->
-
-                val today = LocalDate.now()
-                val selectedDateStr = selectedDate.toString()
-
-                // Constrói o menu de datas (Do primeiro hábito criado até hoje)
-                val earliestDateStr = habitsList.minOfOrNull { it.createdAt } ?: today.toString()
-                val earliestDate = LocalDate.parse(earliestDateStr)
-
-                val availableDates = mutableListOf<LocalDate>()
-                var current = today
-                while (!current.isBefore(earliestDate)) {
-                    availableDates.add(current)
-                    current = current.minusDays(1)
-                }
-                if (availableDates.isEmpty()) availableDates.add(today)
-
-                // Filtra hábitos (Remove os que ainda não tinham nascido no dia selecionado)
-                val visibleHabits = habitsList.filter { it.createdAt <= selectedDateStr }
-                val total = visibleHabits.size
-
-                // O MOTOR ANTI-FRAUDE: Filtra registros do dia excluindo marcações retroativas
-                val validRecordsForDate = allRecords.filter {
-                    it.date == selectedDateStr && it.isCompleted && !it.isRetroactive
-                }
-
-                val completedCount = validRecordsForDate.size
-                val rate = if (total > 0) completedCount.toFloat() / total.toFloat() else 0f
-
-                // Mapeia apenas os hábitos validados sem atraso
-                val completedIds = validRecordsForDate.map { it.habitId }.toSet()
-                val completedHabits = visibleHabits.filter { it.id in completedIds }
-
-                ProgressUiState(
-                    availableDates = availableDates,
-                    selectedDate = selectedDate,
-                    totalHabits = total,
-                    completedHabitsCount = completedCount,
-                    completionRate = rate,
-                    completedHabitsList = completedHabits
-                )
-            }.catch {
-            }.collect { newState ->
-                _uiState.value = newState
-            }
+            ) { habits, records, selectedDate ->
+                buildState(habits, records, selectedDate, LocalDate.now())
+            }.collect { _uiState.value = it }
         }
+    }
+
+    private fun buildState(
+        habits: List<HabitEntity>,
+        records: List<HabitRecordEntity>,
+        selectedDate: LocalDate,
+        today: LocalDate
+    ): ProgressUiState {
+        // Apenas conclusões feitas no próprio dia contam (sem marcações retroativas)
+        val completedByHabit: Map<Long, Set<LocalDate>> = records
+            .groupBy { it.habitId }
+            .mapValues { (_, list) -> HabitConsistencyRules.completedDates(list) }
+
+        fun dayOf(date: LocalDate): ConsistencyDay {
+            if (date.isAfter(today)) return ConsistencyDay(date, 0, 0)
+            val scheduled = habits.filter { it.wasActiveOn(date) && it.isScheduledOn(date) }
+            val done = scheduled.count { date in completedByHabit[it.id].orEmpty() }
+            return ConsistencyDay(date, done, scheduled.size)
+        }
+
+        val selectedHabits = habits.filter { it.wasActiveOn(selectedDate) && it.isScheduledOn(selectedDate) }
+        val completedSelected = selectedHabits.filter { selectedDate in completedByHabit[it.id].orEmpty() }
+
+        val last30Days = (29L downTo 0L).map { dayOf(today.minusDays(it)) }
+        val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+        val thisWeek = (0L..6L).map { dayOf(monday.plusDays(it)) }
+        val previousWeek = (0L..6L).map { dayOf(monday.minusDays(7).plusDays(it)) }
+
+        val activeHabits = habits.filter { it.isActive }
+        val streaks = activeHabits.associate { habit ->
+            habit.id to HabitConsistencyRules.habitCurrentStreak(habit, completedByHabit[habit.id].orEmpty(), today)
+        }
+        val todaySummary = dayOf(today)
+
+        val habitSummaries = activeHabits.mapNotNull { habit ->
+            val scheduledDays = last30Days.map { it.date }.filter { habit.wasActiveOn(it) && habit.isScheduledOn(it) }
+            if (scheduledDays.isEmpty()) return@mapNotNull null
+            val done = scheduledDays.count { it in completedByHabit[habit.id].orEmpty() }
+            HabitConsistencySummary(habit, done, scheduledDays.size, streaks[habit.id] ?: 0)
+        }.sortedByDescending { it.rate }
+
+        return ProgressUiState(
+            selectedDate = selectedDate,
+            totalHabits = selectedHabits.size,
+            completedHabitsCount = completedSelected.size,
+            completionRate = if (selectedHabits.isEmpty()) 0f else completedSelected.size.toFloat() / selectedHabits.size,
+            completedHabitsList = completedSelected,
+            last30Days = last30Days,
+            habitSummaries = habitSummaries,
+            overview = ProgressOverview(
+                activeHabits = activeHabits.size,
+                completedToday = todaySummary.completed,
+                scheduledToday = todaySummary.total,
+                averageStreak = if (streaks.isEmpty()) 0.0 else streaks.values.average(),
+                bestCurrentStreak = streaks.values.maxOrNull() ?: 0
+            ),
+            thisWeek = thisWeek,
+            previousWeek = previousWeek
+        )
     }
 }

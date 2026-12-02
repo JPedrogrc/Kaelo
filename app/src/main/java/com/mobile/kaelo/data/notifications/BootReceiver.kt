@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.mobile.kaelo.data.local.datastore.ThemePreferences
+import com.mobile.kaelo.domain.repository.HabitRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +17,7 @@ class BootReceiver : BroadcastReceiver() {
 
     @Inject lateinit var prefs: ThemePreferences
     @Inject lateinit var scheduler: ReminderScheduler
+    @Inject lateinit var habitRepository: HabitRepository
 
     override fun onReceive(context: Context, intent: Intent) {
         val validActions = listOf(
@@ -30,6 +32,11 @@ class BootReceiver : BroadcastReceiver() {
                 val isEnabled = prefs.isReminderEnabled.first()
                 val times = prefs.reminderTimes.first()
                 scheduler.scheduleAlarms(times, isEnabled)
+                habitRepository.getAllActiveHabits().first()
+                    .filter { it.reminderTime != null }
+                    .forEach { habit ->
+                        scheduler.scheduleHabitReminder(habit.id, habit.name, habit.reminderTime!!, habit.frequencyDays, habit.targetMinutes)
+                    }
             }
         }
     }

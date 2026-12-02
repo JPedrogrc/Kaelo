@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
@@ -38,6 +39,7 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AchievementsScreen(
+    onNavigateBack: () -> Unit,
     viewModel: AchievementsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -52,6 +54,7 @@ fun AchievementsScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Conquistas", fontWeight = FontWeight.Bold) },
+                navigationIcon = { IconButton(onClick = onNavigateBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar ao progresso") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
@@ -84,12 +87,12 @@ fun AchievementsScreen(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = Color(0xFFFF9800))
+                    Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
                     Text(
                         text = "${uiState.maxStreak} Dias",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFF9800),
+                        color = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.padding(start = 4.dp)
                     )
                 }
@@ -242,7 +245,7 @@ fun AchievementsScreen(
         selectedBadge?.let { badge ->
             AlertDialog(
                 onDismissRequest = { selectedBadge = null },
-                icon = { Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = if (badge.isUnlocked) Color(0xFFFFD54F) else Color.Gray, modifier = Modifier.size(48.dp)) },
+                icon = { Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = if (badge.isUnlocked) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outline, modifier = Modifier.size(48.dp)) },
                 title = { Text(text = badge.title, textAlign = TextAlign.Center) },
                 text = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
@@ -269,7 +272,7 @@ fun AchievementsScreen(
 fun BadgeCard(badge: BadgeState, onClick: () -> Unit) {
     val cardColor = if (badge.isUnlocked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
     val contentColor = if (badge.isUnlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-    val iconTint = if (badge.isUnlocked) Color(0xFFFFD54F) else Color.Gray.copy(alpha = 0.3f)
+    val iconTint = if (badge.isUnlocked) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outlineVariant
 
     Card(
         colors = CardDefaults.cardColors(containerColor = cardColor),

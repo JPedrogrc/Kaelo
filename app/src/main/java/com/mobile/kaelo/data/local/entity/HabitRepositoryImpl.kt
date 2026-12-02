@@ -19,6 +19,8 @@ class HabitRepositoryImpl @Inject constructor(
         return habitDao.getAllActiveHabits()
     }
 
+    override fun getAllHabits(): Flow<List<HabitEntity>> = habitDao.getAllHabits()
+
     override suspend fun getHabitById(id: Long): HabitEntity? {
         return habitDao.getHabitById(id)
     }
@@ -31,8 +33,12 @@ class HabitRepositoryImpl @Inject constructor(
         habitDao.updateHabit(habit)
     }
 
-    override suspend fun deleteHabit(habit: HabitEntity) {
-        habitDao.deleteHabit(habit)
+    override suspend fun archiveHabit(id: Long, archivedAt: String) {
+        habitDao.archiveHabit(id, archivedAt)
+    }
+
+    override suspend fun deleteAllData() {
+        habitDao.deleteAllHabits()
     }
 
     override fun getRecordsForHabit(habitId: Long): Flow<List<HabitRecordEntity>> {

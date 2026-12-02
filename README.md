@@ -1,8 +1,6 @@
-<h1 align="center">
-  <img src="app/src/main/res/drawable/logo.jpeg" alt="Kaelo Logo" width="120">
-  <br>
-  Kaelo - O tempo oportuno para o seu próximo elo
-</h1>
+<p align="center">
+  <img src="imagens/banner_competicao_900x400.png" alt="Kaelo — O tempo oportuno para o seu próximo elo" width="720">
+</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Kotlin-B125EA?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin">
@@ -11,64 +9,58 @@
   <img src="https://img.shields.io/badge/Room_Database-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="Room SQLite">
 </p>
 
-## 📱 Sobre o Kaelo
-O **Kaelo** é um aplicativo Android nativo, moderno e 100% persistente, desenvolvido para rastreamento de hábitos diários e visualização de métricas de consistência. Seu nome nasce da fusão entre **Kairós** (o tempo oportuno e de qualidade) e **Elo** (a corrente inquebrável da consistência diária). Em vez de funcionar como uma lista fria de cobranças, o Kaelo valoriza a decisão consciente do usuário de fechar mais um elo no momento oportuno do seu dia, resolvendo a dor da quebra de consistência no meio da semana.
+## Sobre o Kaelo
 
----
+Todo mundo já abandonou um hábito depois de falhar alguns dias. A maioria dos apps de hábitos pune esse momento: zera a sequência e mostra o fracasso. Pesquisas sobre formação de hábitos (Lally et al., University College London, 2010) indicam que perder um dia não prejudica de forma relevante a formação de um hábito. O que derruba as pessoas é desistir depois da falha.
 
-## 🚀 Download do Aplicativo
+O **Kaelo** foi feito para esse momento. O nome junta **Kairós** (o tempo oportuno) e **Elo** (a corrente da constância diária). Em vez de cobrar os dias perdidos, o Kaelo propõe uma **retomada**: uma versão menor do hábito para voltar hoje, sem culpa.
 
-Experimente o Kaelo agora mesmo no seu celular Android!
+## Download
 
-<a href="https://github.com/CFSC3/Kaelo/releases/download/v1.0.0/kaelo.apk">
-  <img src="https://img.shields.io/badge/BAIXE_O_APLICATIVO_CLICANDO_AQUI-FF9800?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
-</a>
+[Baixe o APK mais recente na página de releases](https://github.com/CFSC3/Kaelo/releases/latest).
 
-**Como instalar:**
-1. Clique no botão acima para baixar o arquivo `.apk`.
-2. No seu celular, abra o arquivo baixado.
-3. Se o Android pedir permissão de segurança, clique em "Configurações" e ative "Permitir desta fonte".
-4. Clique em "Instalar" e pronto!
+1. Baixe o arquivo `.apk` no celular Android e abra.
+2. Se o Android pedir, permita instalar de fontes desconhecidas.
+3. Quem tem a v1.0.0 instalada precisa desinstalá-la antes, porque a v2.0 usa uma nova assinatura.
 
----
+## Funcionalidades
 
-## ✨ Principais Funcionalidades
+- **Retomada:** quando um hábito fica parado de 3 a 14 dias, o Kaelo sugere uma meta menor (metade do tempo, no mínimo 5 minutos) e um plano curto: hoje, os próximos 3 dias e a volta à meta normal. Concluir a retomada fecha o elo de novo, com uma animação de comemoração.
+- **Elos recuperados:** métrica própria do Kaelo que conta quantas vezes você voltou a um hábito depois de uma pausa. O app mede a volta, não a perfeição.
+- **Sequência:** dias seguidos em que você fechou pelo menos um elo. Dias sem nenhum hábito programado não quebram a sequência. A tela mostra calendário mensal, próximo marco e a sugestão de retomada.
+- **Hoje:** faixa de datas, lista de hábitos programados para o dia e conclusão com um toque. Dias passados ficam somente leitura.
+- **Hábitos:** cada hábito mostra os últimos 7 dias, a sequência e a taxa de conclusão em 30 dias. O detalhe traz score, sequência atual e melhor, e um calendário mensal.
+- **Progresso:** resumo do dia, gráfico da semana comparado com a semana anterior, conclusão por dia da semana e desempenho por hábito.
+- **Conquistas:** insígnias mensais baseadas em constância.
+- **Perfil e configurações:** nome e foto, tema claro/escuro/sistema, lembretes por hábito com a meta em minutos, exportação dos dados em CSV e opção de apagar tudo.
+- **Privacidade:** 100% offline. Sem conta, sem nuvem, sem anúncios. Os dados ficam no aparelho.
 
-- 📈 **Progresso e Estatísticas (Dashboard):** Acompanhe o desempenho semanal em um gráfico de pizza interativo e o histórico mensal em gráficos de barras de 30 dias com micro-tipografia, visualizando facilmente os dias com 100% de aproveitamento.
-- ✅ **Checklist Reativo:** Lista de hábitos diários com cards elegantes que garantem alto contraste. Modifique o status de cada meta com micro-interações suaves.
-- 📆 **Régua Semanal Interativa:** Navegue pelos dias da semana para visualizar o histórico. Em dias passados, o modo de "Viagem no Tempo" (Somente Leitura) previne alterações retroativas, mantendo a integridade do seu progresso.
-- 🏆 **Gamificação e Conquistas:** Ganhe insígnias e troféus baseados no seu desempenho mensal. Os meses encerrados tornam-se um histórico imutável para você celebrar sua jornada.
-- 🎨 **Tema Dinâmico Imutável:** Suporte nativo ao Modo Claro e Escuro utilizando a paleta de cores exclusiva (VerdeKairos, VerdeFolha, AmareloAurora e ErroVermelho). O Dynamic Color está desativado para garantir a consistência visual em qualquer versão do Android.
+## Tecnologias e arquitetura
 
----
+- **Linguagem:** Kotlin
+- **Interface:** Jetpack Compose + Material Design 3, com paleta própria (VerdeKairos, VerdeFolha, AmareloAurora)
+- **Arquitetura:** MVVM + fluxo de dados unidirecional; regras de negócio isoladas em `domain/` e cobertas por testes unitários
+- **Injeção de dependência:** Dagger Hilt
+- **Banco de dados:** Room (SQLite) com migrações versionadas
+- **Assincronismo:** Kotlin Coroutines e StateFlow
+- **Navegação:** Navigation Compose com rotas tipadas
+- **Preferências:** DataStore
+- **Notificações:** AlarmManager com reagendamento após reinicialização
+- **Gráficos:** Canvas nativo do Compose
 
-## 🛠️ Tecnologias e Arquitetura
+## Como compilar
 
-O Kaelo foi construído seguindo as melhores práticas do desenvolvimento Android moderno, aplicando os princípios SOLID e Clean Code:
+Requer JDK 21 e Android SDK (plataforma 37).
 
-- **Linguagem:** Kotlin 100%
-- **UI Toolkit:** Jetpack Compose + Material Design 3
-- **Arquitetura:** MVVM (Model-View-ViewModel) + UDF (Unidirectional Data Flow)
-- **Injeção de Dependência:** Dagger Hilt
-- **Banco de Dados:** Room Database (SQLite) para persistência local offline de hábitos e registros
-- **Assincronismo:** Kotlin Coroutines & StateFlow
-- **Navegação:** Type-Safe Navigation Compose (Rotas tipadas em Sealed Classes)
-- **Armazenamento de Preferências:** Jetpack DataStore Preferences (Tema e Notificações)
-- **Gráficos Customizados:** Canvas API nativa do Compose
+```bash
+./gradlew testDebugUnitTest assembleDebug
+```
 
----
+A versão de debug cria hábitos de demonstração na primeira abertura. Em qualquer versão, também é possível carregá-los em **Perfil → Configurações → Carregar dados de demonstração**.
 
-## 📸 Telas do Aplicativo
+## Equipe
 
-| Tela Principal (Home) | Progresso Diário | Conquistas Mensais | Ajustes |
-| :---: | :---: | :---: | :---: |
-| <img src="https://github.com/CFSC3/Kaelo/blob/main/imagens/img1.jpeg" width="220"> | <img src="https://github.com/CFSC3/Kaelo/blob/main/imagens/img2.jpeg" width="220"> | <img src="https://github.com/CFSC3/Kaelo/blob/main/imagens/img3.jpeg" width="220"> | <img src="https://github.com/CFSC3/Kaelo/blob/main/imagens/img4.jpeg" width="220"> |
-
----
-
-## 👨‍💻 Equipe de Desenvolvimento
-Projeto desenvolvido por:
-- **Carlos Felipe Souza Carvalho** - Desenvolvedor
-- **João Pedro Garcia** - Desenvolvedor
-- **Sávio José Mouzinho Monteiro** - Desenvolvedor
-- **Bianka Rocha da Silva** - Documentação
+- **Carlos Felipe Souza Carvalho** — Desenvolvedor
+- **João Pedro Garcia** — Desenvolvedor
+- **Sávio José Mouzinho Monteiro** — Desenvolvedor
+- **Bianka Rocha da Silva** — Documentação
