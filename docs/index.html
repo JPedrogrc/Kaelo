@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaelo — O tempo oportuno para o seu próximo elo</title>
+<meta name="description" content="Kaelo: app de hábitos que ajuda você a retomar depois de uma pausa, sem culpa.">
+<meta name="theme-color" content="#0E1A11">
+<link rel="icon" href="logo.png">
+<style>
+  :root {
+    --verde: #43A047; --verde-escuro: #1E4426; --noite: #0E1A11;
+    --folha: #E8F5E9; --amarelo: #FFD54F; --chama: #F2A900;
+    --texto: #1A1C1A; --suave: #55625A; --fundo: #F9FCF9; --borda: #D3DED6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    color: var(--texto); background: var(--fundo); line-height: 1.5;
+  }
+  .hero {
+    background: radial-gradient(circle at 10% 0%, #2c6b35 0%, transparent 55%),
+                linear-gradient(160deg, var(--noite) 0%, var(--verde-escuro) 100%);
+    color: #fff; padding: 40px 20px 72px; text-align: center;
+  }
+  .logo {
+    width: 96px; height: 96px; border-radius: 50%; background: var(--fundo);
+    display: grid; place-items: center; margin: 0 auto 16px;
+  }
+  .logo img { height: 72px; }
+  h1 { font-size: 44px; margin: 0; letter-spacing: -0.5px; }
+  .tagline { margin: 4px 0 0; color: var(--folha); font-size: 18px; }
+  .tagline b { color: var(--amarelo); }
+  main { max-width: 560px; margin: -48px auto 0; padding: 0 16px 48px; }
+  .card {
+    background: #fff; border-radius: 24px; padding: 24px;
+    box-shadow: 0 12px 32px rgba(14, 26, 17, 0.12); margin-bottom: 20px;
+  }
+  .card h2 { margin: 0 0 6px; font-size: 22px; }
+  .muted { color: var(--suave); }
+  .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .choice button {
+    font: inherit; font-weight: 600; font-size: 17px; padding: 18px 12px; border-radius: 18px;
+    border: 2px solid var(--borda); background: #fff; color: var(--texto); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .choice button svg { width: 34px; height: 34px; }
+  .choice button[aria-pressed="true"] { border-color: var(--verde); background: var(--folha); }
+  .panel { display: none; }
+  .panel.ativo { display: block; }
+  .btn {
+    display: block; text-align: center; text-decoration: none; background: var(--verde); color: #fff;
+    font-weight: 700; font-size: 18px; padding: 18px; border-radius: 18px; margin: 18px 0 8px;
+  }
+  .btn:active { transform: scale(0.99); }
+  .meta { text-align: center; font-size: 14px; color: var(--suave); margin: 0; }
+  ol.passos { padding: 0; margin: 18px 0 0; list-style: none; counter-reset: p; }
+  ol.passos li {
+    counter-increment: p; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px;
+  }
+  ol.passos li::before {
+    content: counter(p); flex: none; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--amarelo); color: var(--texto); font-weight: 700; display: grid; place-items: center;
+  }
+  .aviso {
+    background: var(--folha); border-radius: 16px; padding: 16px; margin-top: 16px; font-size: 15px;
+  }
+  .telas {
+    display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding: 4px 2px 12px; margin: 16px -4px 0;
+  }
+  .telas figure { flex: none; width: 62%; margin: 0; scroll-snap-align: center; }
+  .telas img {
+    width: 100%; border-radius: 22px; border: 1px solid var(--borda); display: block;
+    box-shadow: 0 6px 18px rgba(14, 26, 17, 0.12);
+  }
+  .telas figcaption { text-align: center; font-size: 14px; color: var(--suave); margin-top: 6px; }
+  .recursos { display: grid; gap: 12px; margin-top: 8px; }
+  .recurso { display: flex; gap: 12px; align-items: flex-start; }
+  .recurso .ico {
+    flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--folha);
+    display: grid; place-items: center; color: var(--verde);
+  }
+  .recurso .ico svg { width: 22px; height: 22px; }
+  .recurso b { display: block; }
+  footer { text-align: center; font-size: 13px; color: var(--suave); padding: 8px 16px 32px; }
+  footer a { color: var(--verde); }
+</style>
+</head>
+<body>
+  <header class="hero">
+    <div class="logo"><img src="logo.png" alt=""></div>
+    <h1>Kaelo</h1>
+    <p class="tagline">O tempo oportuno para o seu próximo <b>elo</b>.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Qual é o seu celular?</h2>
+      <p class="muted">Escolha para continuar.</p>
+      <div class="choice" role="group" aria-label="Sistema do celular">
+        <button type="button" id="opt-android" aria-pressed="false" aria-controls="android">
+          <svg viewBox="0 0 24 24" fill="#43A047" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.4.4 0 0 0-.69-.4l-1.86 3.22A11.4 11.4 0 0 0 12 8.15c-1.77 0-3.43.39-4.9 1.07L5.25 6a.4.4 0 1 0-.69.4L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
+          Android
+        </button>
+        <button type="button" id="opt-ios" aria-pressed="false" aria-controls="ios">
+          <svg viewBox="0 0 24 24" fill="#1A1C1A" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.83-.81-3-.79a4.45 4.45 0 0 0-3.76 2.28c-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23a9.86 9.86 0 0 0 1.25-2.57 3.98 3.98 0 0 1-2.37-3.7zM14.1 5.86A3.94 3.94 0 0 0 15.03 3a4 4 0 0 0-2.6 1.34 3.75 3.75 0 0 0-.95 2.77 3.3 3.3 0 0 0 2.62-1.25z"/></svg>
+          iPhone
+        </button>
+      </div>
+    </section>
+
+    <!-- ANDROID -->
+    <section class="card panel" id="android">
+      <h2>Instale o Kaelo</h2>
+      <p class="muted">Versão mais recente para Android 7.0 ou superior.</p>
+      <a class="btn" id="download" href="https://github.com/JPedrogrc/Kaelo/releases/latest/download/kaelo-v2.0.apk">Baixar Kaelo para Android</a>
+      <p class="meta">APK · cerca de 15 MB · sem cadastro</p>
+      <ol class="passos">
+        <li><span>Toque em <b>Baixar</b> e aguarde o download.</span></li>
+        <li><span>Abra o arquivo <b>kaelo-v2.0.apk</b> nas notificações ou em Downloads.</span></li>
+        <li><span>Se o Android pedir, permita <b>instalar de fontes desconhecidas</b> e toque em Instalar.</span></li>
+      </ol>
+      <div class="aviso">
+        Dica: para ver o app já com histórico de exemplo, abra
+        <b>Perfil → Configurações → Carregar dados de demonstração</b>.
+      </div>
+    </section>
+
+    <!-- IOS -->
+    <section class="card panel" id="ios">
+      <h2>O Kaelo ainda não chegou ao iPhone</h2>
+      <p class="muted">
+        O Kaelo nasceu como app nativo para Android, feito em Kotlin e Jetpack Compose. Por isso,
+        por enquanto, ele não pode ser instalado no iOS. A versão para iPhone está no nosso plano.
+      </p>
+      <p class="muted">Enquanto isso, conheça o app por dentro:</p>
+      <div class="telas" id="telas"></div>
+      <div class="aviso">Quer ver funcionando? Passe no nosso estande: mostramos o app ao vivo.</div>
+    </section>
+
+    <section class="card">
+      <h2>Por que o Kaelo é diferente</h2>
+      <p class="muted">A maioria dos apps de hábito zera sua sequência quando você falha. O Kaelo foi feito para o momento depois da falha.</p>
+      <div class="recursos">
+        <div class="recurso">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></svg></span>
+          <span><b>Retomada</b>Depois de uma pausa, o Kaelo sugere uma meta menor para você voltar hoje, sem culpa.</span>
+        </div>
+        <div class="recurso">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></span>
+          <span><b>Elos recuperados</b>Uma métrica que conta quantas vezes você voltou. O Kaelo mede a volta, não a perfeição.</span>
+        </div>
+        <div class="recurso">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z"/></svg></span>
+          <span><b>Seus dados, no seu celular</b>100% offline: sem conta, sem nuvem e sem anúncios.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Kaelo · UPDATE ADS 2026 · Feito em Kotlin, Jetpack Compose e Room<br>
+    <a href="https://github.com/JPedrogrc/Kaelo">Código no GitHub</a>
+  </footer>
+
+<script>
+  // Telas mostradas para quem tem iPhone (arquivos em docs/telas/).
+  const TELAS = [
+    ["hoje.png", "Hoje"],
+    ["sequencia.png", "Sequência e retomada"],
+    ["retomada.png", "Você voltou"],
+    ["progresso.png", "Progresso"],
+    ["habitos.png", "Hábitos"],
+    ["perfil.png", "Perfil e elos recuperados"]
+  ];
+  const galeria = document.getElementById("telas");
+  TELAS.forEach(([arquivo, legenda]) => {
+    const fig = document.createElement("figure");
+    const img = new Image();
+    img.src = "telas/" + arquivo;
+    img.alt = "Tela " + legenda + " do Kaelo";
+    img.loading = "lazy";
+    img.onerror = () => fig.remove();
+    const cap = document.createElement("figcaption");
+    cap.textContent = legenda;
+    fig.append(img, cap);
+    galeria.append(fig);
+  });
+
+  function escolher(sistema) {
+    ["android", "ios"].forEach(s => {
+      document.getElementById(s).classList.toggle("ativo", s === sistema);
+      document.getElementById("opt-" + s).setAttribute("aria-pressed", String(s === sistema));
+    });
+    document.getElementById(sistema).scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  document.getElementById("opt-android").onclick = () => escolher("android");
+  document.getElementById("opt-ios").onclick = () => escolher("ios");
+
+  // Pré-seleciona pelo aparelho, mas a pessoa pode trocar
+  const ua = navigator.userAgent;
+  const iOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (iOS) { document.getElementById("ios").classList.add("ativo"); document.getElementById("opt-ios").setAttribute("aria-pressed", "true"); }
+  else if (/Android/i.test(ua)) { document.getElementById("android").classList.add("ativo"); document.getElementById("opt-android").setAttribute("aria-pressed", "true"); }
+</script>
+</body>
+</html>
