@@ -6,12 +6,18 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * Dados de demonstração para apresentações: cinco hábitos com 35 dias de histórico realista,
- * pausas reais (para os "elos recuperados") e um hábito parado há 4 dias, para a retomada
- * aparecer. Hoje começa com apenas a água concluída, para a demonstração ao vivo.
+ * Dados de demonstração para apresentações: cinco hábitos com 60 dias de histórico realista.
+ * - A sequência geral quebrou duas vezes (dias sem nenhum hábito) e foi recuperada: hoje está
+ *   em 22 dias, o maior trecho até agora.
+ * - Vários hábitos tiveram pausas de vários dias e voltaram ("elos recuperados").
+ * - "Ler 20 páginas" está parado há 4 dias, para a retomada aparecer ao vivo.
+ * - Hoje começa só com a água concluída, para marcar os outros durante a apresentação.
  */
 object DemoData {
-    private const val HISTORY_DAYS = 34L
+    private const val HISTORY_DAYS = 59L
+
+    /** Dias em que nada foi feito: quebram a sequência geral, que depois é recuperada. */
+    private val FULL_BREAK_DAYS = setOf(22L, 23L, 40L)
 
     fun habits(today: LocalDate): List<HabitEntity> {
         val created = today.minusDays(HISTORY_DAYS + 1).toString()
@@ -29,12 +35,17 @@ object DemoData {
     }
 
     /** Padrão determinístico de conclusões por hábito, em dias atrás (0 = hoje). */
-    private fun isDone(habitId: Long, daysAgo: Long): Boolean = when (habitId) {
-        1L -> daysAgo >= 4 && daysAgo % 5 != 2L && daysAgo !in 18..21  // parado há 4 dias; pausa e volta no passado
-        2L -> daysAgo <= 14 || daysAgo % 4 != 0L                        // muito consistente, feito hoje
-        3L -> daysAgo >= 1 && daysAgo % 4 != 1L
-        4L -> daysAgo >= 1 && daysAgo % 3 != 0L
-        5L -> daysAgo >= 1 && daysAgo % 3 != 2L && daysAgo !in 10..13  // pausa e volta no passado
+    private fun isDone(habitId: Long, daysAgo: Long): Boolean = daysAgo !in FULL_BREAK_DAYS && when (habitId) {
+        // Parado há 4 dias (retomada ao vivo); pausas longas no passado e volta
+        1L -> daysAgo >= 4 && daysAgo % 5 != 2L && daysAgo !in 18..21 && daysAgo !in 41..44
+        // Muito consistente, já feito hoje
+        2L -> daysAgo <= 14 || daysAgo % 4 != 0L
+        // Uma semana de provas sem estudar, depois volta
+        3L -> daysAgo >= 1 && daysAgo % 4 != 1L && daysAgo !in 30..36
+        // Ficou duas semanas sem caminhar e voltou
+        4L -> daysAgo >= 1 && daysAgo % 3 != 0L && daysAgo !in 45..52
+        // Pausa curta e volta
+        5L -> daysAgo >= 1 && daysAgo % 3 != 2L && daysAgo !in 10..13
         else -> false
     }
 

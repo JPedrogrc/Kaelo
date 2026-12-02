@@ -27,6 +27,8 @@ android {
         versionName = "2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Só a versão "demo" (e a de debug) cria o histórico de demonstração na primeira abertura
+        buildConfigField("boolean", "DEMO_SEED", "false")
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -51,6 +53,16 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+
+        // Versão para apresentações: assinada como release, com nome "Kaelo Demo",
+        // instalável ao lado do app oficial e já com 60 dias de histórico.
+        create("demo") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".demo"
+            versionNameSuffix = "-demo"
+            matchingFallbacks += listOf("release")
+            buildConfigField("boolean", "DEMO_SEED", "true")
         }
     }
     compileOptions {

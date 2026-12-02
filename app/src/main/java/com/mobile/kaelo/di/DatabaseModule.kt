@@ -37,7 +37,7 @@ object DatabaseModule {
             // Bancos anteriores à v1.0.0 (versões 1 a 3) só existiram em builds de desenvolvimento
             .fallbackToDestructiveMigrationFrom(true, 1, 2, 3)
 
-        if (BuildConfig.DEBUG) {
+        if (BuildConfig.DEBUG || BuildConfig.DEMO_SEED) {
             builder.addCallback(object : RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     seedDemoData(db)

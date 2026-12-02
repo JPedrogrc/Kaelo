@@ -50,8 +50,11 @@ class StreakRulesTest {
         val suggestion = ReturnPlan.findSuggestion(habits, completed, today)
         assertEquals(1L, suggestion?.habit?.id)
         assertEquals(4L, suggestion?.daysAway)
-        assert(StreakRules.recoveries(habits, completed) >= 2)
-        assert(StreakRules.current(habits, StreakRules.linkedDays(habits, completed), today) >= 14)
+        val linked = StreakRules.linkedDays(habits, completed)
+        assert(StreakRules.recoveries(habits, completed) >= 4)
+        // Sequência quebrou nos dias 22-23 e foi recuperada: hoje são 22 dias, o maior trecho
+        assertEquals(22, StreakRules.current(habits, linked, today))
+        assertEquals(22, StreakRules.best(habits, linked, today))
     }
 
     @Test fun proximoMarco() {
