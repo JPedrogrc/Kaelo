@@ -17,7 +17,7 @@ O **Kaelo** foi feito para esse momento. O nome junta **Kairós** (o tempo oport
 
 ## Download
 
-[Baixe o APK mais recente na página de releases](https://github.com/CFSC3/Kaelo/releases/latest).
+[**Baixar o Kaelo 2.0 (APK)**](https://github.com/JPedrogrc/Kaelo/releases/latest/download/kaelo-v2.0.apk) · [todas as versões](https://github.com/JPedrogrc/Kaelo/releases)
 
 1. Baixe o arquivo `.apk` no celular Android e abra.
 2. Se o Android pedir, permita instalar de fontes desconhecidas.
