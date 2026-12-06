@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -76,6 +77,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+private const val PRIVACY_POLICY_URL = "https://jpedrogrc.github.io/Kaelo/privacidade.html"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -160,6 +163,12 @@ fun SettingsScreen(
                         Column(Modifier.fillMaxWidth()) {
                             SettingRow(Icons.Default.Lock, "Seus dados ficam neste aparelho", "Sem conta, sem nuvem, sem anúncios. Nada é enviado para fora.")
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            SettingRow(Icons.Default.Policy, "Política de privacidade", "Abre a política completa no navegador") {
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_POLICY_URL)))
+                                }
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             SettingRow(Icons.Default.IosShare, "Exportar meus dados", "Gera um CSV com hábitos e registros") {
                                 scope.launch {
                                     val csv = viewModel.buildExportCsv()
@@ -172,7 +181,7 @@ fun SettingsScreen(
                                 }
                             }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                            SettingRow(Icons.Default.Slideshow, "Carregar dados de demonstração", "Substitui seus dados por 5 hábitos com 35 dias de histórico") {
+                            SettingRow(Icons.Default.Slideshow, "Carregar dados de demonstração", "Substitui seus dados por 5 hábitos com 60 dias de histórico") {
                                 showDemoDialog = true
                             }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))

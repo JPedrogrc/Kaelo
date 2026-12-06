@@ -23,8 +23,8 @@ android {
         applicationId = "com.mobile.kaelo"
         minSdk = 24
         targetSdk = 37
-        versionCode = 3
-        versionName = "2.0.1"
+        versionCode = 4
+        versionName = "2.0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Só a versão "demo" (e a de debug) cria o histórico de demonstração na primeira abertura
@@ -48,7 +48,9 @@ android {
     buildTypes {
         release {
             signingConfigs.findByName("release")?.let { signingConfig = it }
-            isMinifyEnabled = false
+            // R8 reduz o tamanho do app e ofusca o código; as regras extras ficam em proguard-rules.pro
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -3,10 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Lembretes no horário exato: Android 12 usa SCHEDULE_EXACT_ALARM; do 13 em diante, USE_EXACT_ALARM.
-         Se um dia o app for para a Play Store, revisar USE_EXACT_ALARM (a loja restringe esse uso). -->
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Lembretes no horário exato: o usuário concede em "Alarmes e lembretes" (Android 12+).
+         USE_EXACT_ALARM fica de fora: as lojas reservam essa permissão para despertadores e calendários. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
