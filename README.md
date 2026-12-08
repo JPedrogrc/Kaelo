@@ -62,5 +62,3 @@ A versão de debug cria hábitos de demonstração na primeira abertura. Em qual
 
 - **Carlos Felipe Souza Carvalho** — Desenvolvedor
 - **João Pedro Garcia** — Desenvolvedor
-- **Sávio José Mouzinho Monteiro** — Desenvolvedor
-- **Bianka Rocha da Silva** — Documentação
